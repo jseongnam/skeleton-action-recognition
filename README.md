@@ -6,6 +6,42 @@ A single exercise video supplies several observations of a repeated action. Cycl
 
 [![Pose extraction, cycle proposal, classification, and video-level aggregation](figures/framework.png)](figures/framework.pdf)
 
+## Try the CPU demo
+
+From the repository root, install the dependencies and run the demo. It generates two synthetic motion classes, trains a small run, reloads the checkpoint, and prints an action prediction. Use a fresh output path. No video detector or external dataset is needed.
+
+```bash
+python -m pip install -r requirements.txt
+python demo.py --out runs/demo
+```
+
+Example output from the CPU demo (selected fields):
+
+```json
+{
+  "prediction": "arm_motion",
+  "probabilities": {"arm_motion": 0.5243, "leg_motion": 0.4757},
+  "frames": 96,
+  "windows": 2,
+  "full_video_fallback": false,
+  "filter_fallback": false
+}
+```
+
+The synthetic run exercises the software pipeline. Its labels and scores describe the generated motion only.
+
+### Predict on one video or pose sequence
+
+Use a run directory produced by `pipeline.py` containing `weights.pt` and `report.json`. The report supplies the class labels, model type and validation-selected aggregation settings.
+
+```bash
+python predict.py runs/demo/test-leg_motion-0.npy --run-dir runs/demo/checkpoint
+python -m pip install ultralytics
+python predict.py my-video.mp4 --run-dir runs/direct-cycle-41 --pose-weights yolo11n-pose.pt
+```
+
+For real action recognition, use a checkpoint trained on real poses such as the RepCount-A workflow below. The JSON output includes the top label, class probabilities, frame and window counts, and fallback flags.
+
 ## Paper figures
 
 - [Figure 1 · Pipeline (PDF)](figures/framework.pdf)

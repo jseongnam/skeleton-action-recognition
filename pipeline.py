@@ -61,6 +61,14 @@ def scores(y,p,k):
                 weighted_f1=f1_score(y,p,labels=labels,average='weighted',zero_division=0))
 
 
+def prepare_pose(raw_pose, method):
+    pose = normalize(raw_pose)
+    intervals = proposals(pose) if method == 'cycle' else [('video', 0, len(pose))]
+    length = 32 if method == 'cycle' else 128
+    tensor = np.stack([resample(pose[start:end], length) for _, start, end in intervals])
+    return torch.from_numpy(tensor), intervals
+
+
 def load_manifest(file,target,method):
     with file.open(encoding='utf-8-sig',newline='') as f:
         rows=list(csv.DictReader(f))
@@ -79,11 +87,9 @@ def load_manifest(file,target,method):
             raise ValueError(f'Duplicate video or pose file: {vid}')
         ids.add(vid)
         paths.add(path)
-        pose=normalize(np.load(path,allow_pickle=False))
-        meta=proposals(pose) if method=='cycle' else [('video',0,len(pose))]
-        x=np.stack([resample(pose[s:e],32 if method=='cycle' else 128) for _,s,e in meta])
+        x, meta = prepare_pose(np.load(path, allow_pickle=False), method)
         label=r['raw_label' if target=='raw' else 'family']
-        groups[r['split']].append((vid,torch.from_numpy(x),meta,names.index(label)))
+        groups[r['split']].append((vid,x,meta,names.index(label)))
     if not all(groups.values()) or len(names)<2:
         raise ValueError('Need train, val and test videos and at least two classes')
     return groups,names,mapping

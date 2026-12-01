@@ -6,7 +6,7 @@ import numpy as np
 from scipy.signal import find_peaks, savgol_filter
 
 
-def extract(video, dest, weights):
+def video_poses(video, weights):
     from ultralytics import YOLO
     model = YOLO(weights)
     frames = []
@@ -19,8 +19,13 @@ def extract(video, dest, weights):
         frames.append(pose)
     if not frames:
         raise ValueError(f"No decoded frames in {video}")
+    return np.stack(frames)
+
+
+def extract(video, dest, weights):
+    poses = video_poses(video, weights)
     dest.parent.mkdir(parents=True, exist_ok=True)
-    np.save(dest, np.stack(frames))
+    np.save(dest, poses)
 
 
 def normalize(raw):
